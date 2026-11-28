@@ -177,7 +177,7 @@ body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif;font-si
       <button class="hbtn" id="refresh-btn" onclick="loadRounds()">↺ REFRESH</button>
       <div class="logout-group">
         <button class="hbtn" onclick="doLogout()">LOGOUT</button>
-        <span class="tester-name">ISHWA</span>
+        <span class="tester-name">WRONGLY</span>
       </div>
     </div>
   </div>
@@ -484,11 +484,11 @@ function configureGame(){
   var grid=document.querySelector('.fgrid'), modal=document.querySelector('.mfgrid');
   order.forEach(function(c){
     var b=document.getElementById('fb-'+c);
-    b.firstChild.textContent=FEMOJI[c]+' '+FALLA_MULT[c]+'×';
+    b.firstChild.textContent=FNAME[c]+' '+FEMOJI[c]+' '+FALLA_MULT[c]+'×';
     b.title=FNAME[c];b.setAttribute('aria-label',FNAME[c]+' '+FALLA_MULT[c]+' times');grid.appendChild(b);
-    var m=modal.querySelector('.mfb.'+c);m.textContent=FEMOJI[c];m.title=FNAME[c];modal.appendChild(m);
+    var m=modal.querySelector('.mfb.'+c);m.textContent=FNAME[c]+' '+FEMOJI[c];m.title=FNAME[c];modal.appendChild(m);
   });
-  ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FEMOJI[o.value]+' '+FNAME[o.value];});});
+  ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FNAME[o.value]+' '+FEMOJI[o.value];});});
   ['bs','bg','bw'].forEach(function(id,i){document.querySelector('#'+id+' .clbl').textContent='SINCE '+FEMOJI[['S','G','W'][i]];});
   document.querySelector('.plbl').textContent='HISTORICAL ESTIMATE';
   document.querySelectorAll('.mfb').forEach(function(b){b.setAttribute('aria-label',b.title);});
