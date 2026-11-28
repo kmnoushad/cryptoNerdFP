@@ -1,12 +1,13 @@
 (function(root, factory) {
-  const api = factory();
+  const falla = typeof location !== 'undefined' && new URLSearchParams(location.search).get('game') === 'falla';
+  const api = factory(falla);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.RoundCore = api;
-})(typeof self !== 'undefined' ? self : globalThis, function() {
+})(typeof self !== 'undefined' ? self : globalThis, function(falla) {
   'use strict';
   const CODES = ['T','K','O','L','C','S','G','W'];
   // Legacy observed rates are an assumption, not verified game probabilities.
-  const weights = [20.6,17.8,18.1,18.8,9,7.2,5.6,3];
+  const weights = falla ? Array(8).fill(1) : [20.6,17.8,18.1,18.8,9,7.2,5.6,3];
   const total = weights.reduce((a,b) => a+b, 0);
   const PRIOR = weights.map(x => x / total);
   const pick = p => p.indexOf(Math.max(...p));
@@ -14,7 +15,7 @@
     if (!Array.isArray(rows)) throw new Error('Invalid round response');
     const seen = new Set();
     return rows.map(r => {
-      if (!r || !Number.isInteger(r.round_number) || r.round_number < 1 || r.round_number > 2600 ||
+      if (!r || !Number.isInteger(r.round_number) || r.round_number < 1 || r.round_number > (falla ? 2147483647 : 2600) ||
           (date && r.play_date !== date) || !/^[a-zA-Z0-9-]+$/.test(String(r.id)) ||
           (r.code !== null && r.code !== '' && !CODES.includes(r.code))) {
         throw new Error('Invalid round data; analysis paused');

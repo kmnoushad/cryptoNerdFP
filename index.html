@@ -182,6 +182,7 @@ body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif;font-si
     </div>
   </div>
 
+  <div class="date-row"><label for="game-mode">GAME</label><select id="game-mode" class="date-sel" onchange="switchGame(this.value)"><option value="original">Original</option><option value="falla">Falla</option></select></div>
   <div class="date-row">
     <button class="date-today" onclick="shiftDate(-1)" style="font-size:16px;padding:5px 10px;">‹</button>
     <input class="date-sel" type="date" id="seldate" onchange="onDateChange()"/>
@@ -410,6 +411,9 @@ body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif;font-si
 <script>
 var SB_URL='https://hyfiqhjjhbarijbodupa.supabase.co';
 var SB_KEY='sb_publishable_mf1dNfI_2D_hojbW95wZBA_73YF50u3';
+var FALLA=typeof location!=='undefined' && new URLSearchParams(location.search).get('game')==='falla';
+var MAX_ROUND=FALLA?2147483647:2600;
+var ROUND_PATH=FALLA?'/rest/v1/falla_rounds':'/rest/v1/rounds';
 var tok=null,uid=null,refreshTok=null,userEmail='';
 
 // ═══════════ ACCESS CONTROL ═══════════
@@ -426,7 +430,7 @@ function computeRole(){
 var rounds=[];
 var loadedDate=null, loadVersion=0, authVersion=0, writeBusy=false, refreshPromise=null;
 var rngWorker=null, analysisCache=null;
-var transport=RoundTransport.create({url:SB_URL,key:SB_KEY,getToken:function(){return tok;},refresh:refreshToken});
+var transport=RoundTransport.create({url:SB_URL,key:SB_KEY,table:FALLA?'falla_rounds':'rounds',getToken:function(){return tok;},refresh:refreshToken});
 function stopAnalysis(){
   if(rngWorker){rngWorker.terminate();rngWorker=null;}
   var b=document.getElementById('rng-run-btn');if(b){b.disabled=false;b.textContent='▶ RUN ANALYSIS';}
@@ -440,8 +444,8 @@ function getAnalysis(){
 }
 function safeRead(key,fallback){try{var value=JSON.parse(localStorage.getItem(key));return value&&typeof value==='object'&&!Array.isArray(value)?value:fallback;}catch(e){return fallback;}}
 function safeWrite(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){toast('Browser storage unavailable — accuracy history could not be saved');return false;}}
-function scoreKey(){return 'rt_accuracy_v2:'+uid;}
-function validRound(value){var n=Number(value);return Number.isInteger(n)&&n>=1&&n<=2600?n:null;}
+function scoreKey(){return 'rt_accuracy_v2:'+(FALLA?'falla:':'')+uid;}
+function validRound(value){var n=Number(value);return Number.isInteger(n)&&n>=1&&n<=MAX_ROUND?n:null;}
 // Inline history buttons pass text; Supabase may return numeric primary keys.
 function sameRoundId(a,b){return a!==null&&a!==undefined&&b!==null&&b!==undefined&&String(a)===String(b);}
 function requireReady(){if(!isAdmin)return denyWrite();if(writeBusy){toast('Save already in progress');return false;}if(loadedDate!==curDate){toast('Load this date before editing');return false;}return true;}
@@ -458,13 +462,47 @@ var FNAME={T:'Tomato',K:'Kiwi',O:'Orange',L:'Lemon',C:'Cherry',S:'Strawberry',G:
 var FCOL={T:'#e53935',K:'#43a047',O:'#fb8c00',L:'#fdd835',C:'#e91e63',S:'#ffb74d',G:'#ce93d8',W:'#00e676'};
 // Grid layout: T K O / W _ L / G S C
 var GRID_LAYOUT=['T','K','O','W','','L','G','S','C'];
+// Keep the legacy storage codes internally; display Falla's actual fruit labels.
+var FALLA_MULT={L:5,T:5,O:5,C:5,G:10,K:15,S:25,W:40};
+if(FALLA){
+  FEMOJI.T='🍎'; FNAME.T='Apple'; FEMOJI.C='🍐'; FNAME.C='Pear';
+  GRID_LAYOUT=['L','T','O','W','','C','S','K','G'];
+}
+function displayCode(c){return FALLA?(FEMOJI[c]||c):c;}
+function switchGame(value){
+  if(writeBusy){document.getElementById('game-mode').value=FALLA?'falla':'original';toast('Wait for the save to finish');return;}
+  var url=new URL(location.href);
+  if(value==='falla')url.searchParams.set('game','falla');else url.searchParams.delete('game');
+  location.assign(url.href);
+}
+function configureGame(){
+  document.getElementById('game-mode').value=FALLA?'falla':'original';
+  if(!FALLA)return;
+  document.getElementById('rnum').max=MAX_ROUND;
+  document.getElementById('medit-rnum').max=MAX_ROUND;
+  var order=['L','T','O','C','G','K','S','W'];
+  var grid=document.querySelector('.fgrid'), modal=document.querySelector('.mfgrid');
+  order.forEach(function(c){
+    var b=document.getElementById('fb-'+c);
+    b.firstChild.textContent=FEMOJI[c]+' '+FALLA_MULT[c]+'×';
+    b.title=FNAME[c];b.setAttribute('aria-label',FNAME[c]+' '+FALLA_MULT[c]+' times');grid.appendChild(b);
+    var m=modal.querySelector('.mfb.'+c);m.textContent=FEMOJI[c];m.title=FNAME[c];modal.appendChild(m);
+  });
+  ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FEMOJI[o.value]+' '+FNAME[o.value];});});
+  ['bs','bg','bw'].forEach(function(id,i){document.querySelector('#'+id+' .clbl').textContent='SINCE '+FEMOJI[['S','G','W'][i]];});
+  document.querySelector('.plbl').textContent='HISTORICAL ESTIMATE';
+  document.querySelectorAll('.mfb').forEach(function(b){b.setAttribute('aria-label',b.title);});
+  document.querySelectorAll('div').forEach(function(el){if(el.children.length===0&&el.textContent.includes('These estimates use assumed historical rates'))el.textContent=el.textContent.replace('assumed historical rates','a neutral smoothing prior and observed Falla counts');});
+  ['rng-run-btn','rng-run-btn2'].forEach(function(id){var b=document.getElementById(id);if(b){b.style.display='none';}});
+}
+
 
 // ── UTILS ──
 function nowTime(){var d=new Date();var u=new Date(d.getTime()+4*60*60*1000);return u.toISOString().split('T')[1].substring(0,8);}
 function todayUAE(){var d=new Date();var u=new Date(d.getTime()+4*60*60*1000);return u.toISOString().split('T')[0];}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2500);}
-function setDir(d){enterDir=d;localStorage.setItem('rt_dir',d);document.getElementById('btn-up').className='dir-btn'+(d===1?' active':'');document.getElementById('btn-down').className='dir-btn'+(d===-1?' active':'');}
-function adjRound(d){var el=document.getElementById('rnum');var v=Math.max(1,Math.min(2600,(parseInt(el.value)||1)+d));el.value=v;localStorage.setItem('rt_rnum',v);}
+function setDir(d){enterDir=d;localStorage.setItem((FALLA?'rt_falla_dir':'rt_dir'),d);document.getElementById('btn-up').className='dir-btn'+(d===1?' active':'');document.getElementById('btn-down').className='dir-btn'+(d===-1?' active':'');}
+function adjRound(d){var el=document.getElementById('rnum');var v=Math.max(1,Math.min(MAX_ROUND,(parseInt(el.value)||1)+d));el.value=v;localStorage.setItem((FALLA?'rt_falla_rnum':'rt_rnum'),v);}
 function toggleP25(){p25Visible=!p25Visible;document.getElementById('p25-body').style.display=p25Visible?'block':'none';document.querySelector('.p25-toggle').textContent=p25Visible?'HIDE':'SHOW';}
 
 // ── AUTH ──
@@ -515,12 +553,13 @@ async function refreshToken(){
 
 // ── INIT ──
 function initApp(){
+  configureGame();
   document.getElementById('auth').style.display='none';
   document.getElementById('app').style.display='flex';
   computeRole();
   applyRole();
-  var savedDir=localStorage.getItem('rt_dir');
-  var savedRnum=localStorage.getItem('rt_rnum');
+  var savedDir=localStorage.getItem((FALLA?'rt_falla_dir':'rt_dir'));
+  var savedRnum=localStorage.getItem((FALLA?'rt_falla_rnum':'rt_rnum'));
   if(savedDir)setDir(savedDir==='-1'?-1:1);
   if(validRound(savedRnum))document.getElementById('rnum').value=savedRnum;
   setToday();
@@ -564,7 +603,7 @@ async function loadRounds(){
     rounds=RoundCore.validateRows(data,date);loadedDate=date;
     reconcileScores();
     var filled=getFilledRounds();
-    document.getElementById('rnum').value=filled.length?Math.min(2600,filled[filled.length-1].round_number+1):1;
+    document.getElementById('rnum').value=filled.length?Math.min(MAX_ROUND,filled[filled.length-1].round_number+1):1;
     ui();
   }catch(e){if(version===loadVersion){toast(e.message);document.getElementById('hl').textContent='Load failed. Refresh to try again.';}}
   finally{if(version===loadVersion)btn.textContent='↺ REFRESH';}
@@ -577,14 +616,14 @@ async function mutateRound(path,method,body){
 async function enter(code){
   if(!requireReady())return;
   var rnum=validRound(document.getElementById('rnum').value);
-  if(!rnum||!RoundCore.CODES.includes(code)){toast('Use round 1–2600 and a valid result');return;}
+  if(!rnum||!RoundCore.CODES.includes(code)){toast('Use round 1–'+MAX_ROUND+' and a valid result');return;}
   var existing=rounds.find(function(r){return r.round_number===rnum;});
   if(existing&&existing.code&&!confirm('Round #'+rnum+' already recorded as '+existing.code+'\nOverwrite with '+code+'?'))return;
   var date=curDate,version=loadVersion,session=authVersion;
   writeBusy=true;document.getElementById('ss').textContent='saving...';
   try{
     var body=existing?{code:code,play_time:nowTime(),user_id:uid}:{user_id:uid,play_date:date,play_time:nowTime(),round_number:rnum,code:code};
-    var row=await mutateRound('/rest/v1/rounds'+(existing?'?id=eq.'+encodeURIComponent(existing.id):''),existing?'PATCH':'POST',body);
+    var row=await mutateRound(ROUND_PATH+(existing?'?id=eq.'+encodeURIComponent(existing.id):''),existing?'PATCH':'POST',body);
     if(date!==curDate||version!==loadVersion||session!==authVersion)return;
     RoundCore.validateRows([row],date);
     rounds=RoundCore.validateRows(rounds.filter(function(r){return !sameRoundId(r.id,row.id);}).concat([row]),date);
@@ -594,7 +633,7 @@ async function enter(code){
   finally{writeBusy=false;document.getElementById('ss').textContent='';}
 }
 
-function advance(rnum){var v=enterDir===1?Math.min(2600,rnum+1):Math.max(1,rnum-1);document.getElementById('rnum').value=v;localStorage.setItem('rt_rnum',v);}
+function advance(rnum){var v=enterDir===1?Math.min(MAX_ROUND,rnum+1):Math.max(1,rnum-1);document.getElementById('rnum').value=v;localStorage.setItem((FALLA?'rt_falla_rnum':'rt_rnum'),v);}
 
 // ── CLR / EDIT ──
 async function clrRound(id){
@@ -604,7 +643,7 @@ async function clrRound(id){
   if(!confirm('Delete this round?'))return;
   var date=curDate,version=loadVersion,session=authVersion;writeBusy=true;
   try{
-    await mutateRound('/rest/v1/rounds?id=eq.'+encodeURIComponent(id),'DELETE');
+    await mutateRound(ROUND_PATH+'?id=eq.'+encodeURIComponent(id),'DELETE');
     if(date!==curDate||version!==loadVersion||session!==authVersion)return;
     rounds=rounds.filter(function(r){return !sameRoundId(r.id,id);});invalidateScoresFrom(row.round_number);historyChanged();ui();toast('Deleted');
   }catch(e){if(date===curDate&&version===loadVersion&&session===authVersion){toast(e.message+' — refresh before retrying');loadedDate=null;rounds=[];historyChanged();ui();}}finally{writeBusy=false;}
@@ -616,10 +655,10 @@ function openEdit(id){
   if(!r){toast('Round not found. Refresh the history and try again.');return;}
   editingId=r.id;editingCode=r.code;
   document.getElementById('medit-rnum').value=r.round_number;
-  document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.textContent===r.code);});
+  document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.classList.contains(r.code));});
   document.getElementById('modal').style.display='flex';
 }
-function selCode(c){editingCode=c;document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.textContent===c);});}
+function selCode(c){editingCode=c;document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.classList.contains(c));});}
 function closeModal(){document.getElementById('modal').style.display='none';}
 async function saveEdit(){
   if(!requireReady())return;
@@ -629,7 +668,7 @@ async function saveEdit(){
   if(rounds.some(function(r){return !sameRoundId(r.id,id)&&r.round_number===rnum;})){toast('That round number already exists');return;}
   var date=curDate,version=loadVersion,session=authVersion;writeBusy=true;
   try{
-    var row=await mutateRound('/rest/v1/rounds?id=eq.'+encodeURIComponent(id),'PATCH',{round_number:rnum,code:code});
+    var row=await mutateRound(ROUND_PATH+'?id=eq.'+encodeURIComponent(id),'PATCH',{round_number:rnum,code:code});
     if(date!==curDate||version!==loadVersion||session!==authVersion)return;
     rounds=RoundCore.validateRows(rounds.filter(function(r){return !sameRoundId(r.id,id);}).concat([row]),date);
     invalidateScoresFrom(Math.min(old.round_number,rnum));closeModal();historyChanged();ui();toast('Saved');
@@ -922,7 +961,7 @@ function stashPredictions(){
   if(!uid||loadedDate!==curDate||curDate!==todayUAE()||enterDir!==1)return;
   var p=currentPredictions(),f=getFilledRounds();if(!p||!f.length)return;
   var next=f[f.length-1].round_number+1;
-  if(next>2600)return;
+  if(next>MAX_ROUND)return;
   var ledger=loadLedger(),key=curDate+'#'+next;
   if(ledger[key])return;
   ledger[key]={date:curDate,round:next,createdAt:Date.now(),context:contextSignature(f),predictions:p,actual:null};
@@ -981,14 +1020,14 @@ function toggleSB(){
 // ── UI ──
 function ui(){
   var p=predict();
-  document.getElementById('pval').textContent=p.t;
+  document.getElementById('pval').textContent=displayCode(p.t);
   document.getElementById('pval').className='pval '+p.cl;
   document.getElementById('pban').className='pban'+(p.cl?' a'+p.cl:'');
   document.getElementById('pinfo').textContent=p.info+'\n'+new Date().toTimeString().substring(0,5);
   ['T','K','O','L','C','S','G','W'].forEach(function(c){var b=document.querySelector('.fb.'+c);if(b)b.classList.toggle('predicted',p.t===c);});
 
   function sc(cid,bid,code,w,d){var v=since(code);document.getElementById(cid).textContent=v===null?'—':v;document.getElementById(bid).className='cbox'+(v!==null&&v>=d?' danger':v!==null&&v>=w?' warn':'');}
-  sc('cs','bs','S',22,35);sc('cg','bg','G',37,60);sc('cw','bw','W',60,100);
+  if(FALLA){sc('cs','bs','S',Infinity,Infinity);sc('cg','bg','G',Infinity,Infinity);sc('cw','bw','W',Infinity,Infinity);}else{sc('cs','bs','S',22,35);sc('cg','bg','G',37,60);sc('cw','bw','W',60,100);}
 
   var last100=getFilledRounds().slice(-100).map(function(r){return r.code;});
   var cnt={T:0,K:0,O:0,L:0,C:0,S:0,G:0,W:0};
@@ -1027,7 +1066,7 @@ function ui(){
     var sp=['G','W','S','C'].indexOf(r.code)>=0?'i'+r.code.toLowerCase():'';
     var cc=['G','W','S','C'].indexOf(r.code)>=0?r.code:'';
     var btns=isAdmin?('<button class="hedit" onclick="openEdit(\''+r.id+'\')" style="margin-left:auto;">EDIT</button><button class="hclr" onclick="clrRound(\''+r.id+'\')">CLR</button>'):'<span style="margin-left:auto;"></span>';
-    return'<div class="hi '+sp+'"><span class="hr">#'+r.round_number+'</span><span class="ht">'+escapeHtml(r.play_time?String(r.play_time).substring(0,5):'')+'</span><span class="hc '+cc+'">'+r.code+'</span>'+btns+'</div>';
+    return'<div class="hi '+sp+'"><span class="hr">#'+r.round_number+'</span><span class="ht">'+escapeHtml(r.play_time?String(r.play_time).substring(0,5):'')+'</span><span class="hc '+cc+'">'+displayCode(r.code)+'</span>'+btns+'</div>';
   }).join('');
 }
 
@@ -1062,6 +1101,7 @@ function renderEvaluation(id,a){
     (a.n?' · log loss '+a.policyLoss.toFixed(3)+' vs '+a.baseLoss.toFixed(3):'')+'. '+(a.edge?'Historical pattern advantage; confirm prospectively.':'No validated pattern edge.');
 }
 function runRNG(){
+  if(FALLA)return toast('Generator matching unavailable for Falla: unknown game distribution');
   if(rngWorker){stopAnalysis();return;}
   var f=RoundCore.contiguousTail(getFilledRounds());
   if(loadedDate!==curDate||f.length<40){toast('Load at least 40 consecutive rounds');return;}
@@ -1102,6 +1142,7 @@ function runRNG(){
   }catch(e){stopAnalysis();rngLog('Worker unavailable. Serve this app over HTTP(S) and reload.');}
 }
 function runRNG2(){
+  if(FALLA)return toast('Generator matching unavailable for Falla: unknown game distribution');
   if(loadedDate!==curDate){toast('Load a date first');return;}
   var f=RoundCore.contiguousTail(getFilledRounds()).slice(-25),a=RoundCore.evaluate(f.map(function(r){return r.code;}));
   document.getElementById('rng-markov2').style.display='block';renderEvaluation('rng-markov-content2',a);

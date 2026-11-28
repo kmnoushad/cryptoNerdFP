@@ -5,6 +5,8 @@
   'use strict';
   function create(options){
     const fetcher=options.fetch||fetch;
+    const table=options.table||'rounds';
+    if(!['rounds','falla_rounds'].includes(table))throw new Error('Invalid round table');
     async function request(path,init={},retry=true){
       const controller=new AbortController();
       const timer=setTimeout(()=>controller.abort(),options.timeout||15000);
@@ -29,9 +31,9 @@
     }
     async function list(date){
       let rows=[];
-      for(let offset=0;offset<=2600;){
+      for(let offset=0;offset<=(table==='falla_rounds'?100000:2600);){
         let result;
-        try{result=await request('/rest/v1/rounds?play_date=eq.'+encodeURIComponent(date)+'&order=round_number.asc,id.asc&offset='+offset+'&limit=200',
+        try{result=await request('/rest/v1/'+table+'?play_date=eq.'+encodeURIComponent(date)+'&order=round_number.asc,id.asc&offset='+offset+'&limit=200',
           {headers:{Prefer:'count=exact'}});
         }catch(error){if(error.status===416&&offset>0)return rows;throw error;}
         if(!Array.isArray(result.data))throw new Error('Invalid round response');

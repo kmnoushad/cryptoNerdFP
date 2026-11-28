@@ -103,3 +103,7 @@ the regression suite, and no real-game predictive performance is claimed.
 References: [Supabase select and pagination](https://supabase.com/docs/reference/javascript/select),
 [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security),
 [scikit-learn guidance on data leakage](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage).
+
+## Falla mode
+
+Select Falla in the game selector. The same page reloads with `?game=falla`; original mode stays the default. Falla uses its own `falla_rounds` table, browser direction/round preferences and accuracy ledger. Apply `supabase/falla_rounds.sql` before using Falla. The internal T/C codes represent apple/pear only in Falla; other codes retain their meanings. The payout multipliers are display metadata, not probability estimates. Falla begins with a uniform smoothing assumption (not verified odds); RNG matching is unavailable in Falla. The daily round reset and maximum are unknown; the positive PostgreSQL integer range is accepted rather than imposing the original 2600 limit. Original records and table remain unchanged.

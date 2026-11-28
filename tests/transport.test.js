@@ -34,3 +34,9 @@ test('aborts stalled requests with a useful recovery message',async()=>{
   const api=client((url,init)=>new Promise((resolve,reject)=>init.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')))),{timeout:5});
   await assert.rejects(api.request('/'),/timed out/);
 });
+
+test('Falla list uses an isolated table',async()=>{
+ const api=client(async(url)=>{assert.equal(new URL(url).pathname,'/rest/v1/falla_rounds');return response([{round_number:3000}],200,'0-0/1');},{table:'falla_rounds'});
+ assert.equal((await api.list('2026-11-28'))[0].round_number,3000);
+ assert.throws(()=>client(async()=>{}, {table:'other'}),/Invalid round table/);
+});
