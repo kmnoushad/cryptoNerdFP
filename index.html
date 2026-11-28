@@ -468,7 +468,7 @@ if(FALLA){
   FEMOJI.T='🍎'; FNAME.T='Apple'; FEMOJI.C='🍐'; FNAME.C='Pear';
   GRID_LAYOUT=['L','T','O','W','','C','S','K','G'];
 }
-function displayCode(c){return FALLA?(FEMOJI[c]||c):c;}
+function displayCode(c){return FALLA&&FNAME[c]?FNAME[c].charAt(0):c;}
 function switchGame(value){
   if(writeBusy){document.getElementById('game-mode').value=FALLA?'falla':'original';toast('Wait for the save to finish');return;}
   var url=new URL(location.href);
@@ -484,11 +484,11 @@ function configureGame(){
   var grid=document.querySelector('.fgrid'), modal=document.querySelector('.mfgrid');
   order.forEach(function(c){
     var b=document.getElementById('fb-'+c);
-    b.firstChild.textContent=FNAME[c]+' '+FEMOJI[c]+' '+FALLA_MULT[c]+'×';
+    b.firstChild.textContent=FNAME[c].charAt(0);
     b.title=FNAME[c];b.setAttribute('aria-label',FNAME[c]+' '+FALLA_MULT[c]+' times');grid.appendChild(b);
-    var m=modal.querySelector('.mfb.'+c);m.textContent=FNAME[c]+' '+FEMOJI[c];m.title=FNAME[c];modal.appendChild(m);
+    var m=modal.querySelector('.mfb.'+c);m.textContent=FNAME[c].charAt(0);m.title=FNAME[c];modal.appendChild(m);
   });
-  ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FNAME[o.value]+' '+FEMOJI[o.value];});});
+  ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FNAME[o.value].charAt(0);});});
   ['bs','bg','bw'].forEach(function(id,i){document.querySelector('#'+id+' .clbl').textContent='SINCE '+FEMOJI[['S','G','W'][i]];});
   document.querySelector('.plbl').textContent='HISTORICAL ESTIMATE';
   document.querySelectorAll('.mfb').forEach(function(b){b.setAttribute('aria-label',b.title);});
