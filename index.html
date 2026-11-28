@@ -484,11 +484,11 @@ function configureGame(){
   var grid=document.querySelector('.fgrid'), modal=document.querySelector('.mfgrid');
   order.forEach(function(c){
     var b=document.getElementById('fb-'+c);
-    b.firstChild.textContent=FNAME[c].charAt(0);
+    b.firstChild.textContent=FNAME[c].charAt(0)+' '+FEMOJI[c];
     b.title=FNAME[c];b.setAttribute('aria-label',FNAME[c]+' '+FALLA_MULT[c]+' times');grid.appendChild(b);
-    var m=modal.querySelector('.mfb.'+c);m.textContent=FNAME[c].charAt(0);m.title=FNAME[c];modal.appendChild(m);
+    var m=modal.querySelector('.mfb.'+c);m.textContent=FNAME[c].charAt(0)+' '+FEMOJI[c];m.title=FNAME[c];modal.appendChild(m);
   });
-  ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FNAME[o.value].charAt(0);});});
+  ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FNAME[o.value].charAt(0)+' '+FEMOJI[o.value];});});
   ['bs','bg','bw'].forEach(function(id,i){document.querySelector('#'+id+' .clbl').textContent='SINCE '+FEMOJI[['S','G','W'][i]];});
   document.querySelector('.plbl').textContent='HISTORICAL ESTIMATE';
   document.querySelectorAll('.mfb').forEach(function(b){b.setAttribute('aria-label',b.title);});
