@@ -411,7 +411,7 @@ body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif;font-si
 <script>
 var SB_URL='https://hyfiqhjjhbarijbodupa.supabase.co';
 var SB_KEY='sb_publishable_mf1dNfI_2D_hojbW95wZBA_73YF50u3';
-var FALLA=new URLSearchParams(location.search).get('game')==='falla';
+var FALLA=typeof location!=='undefined' && new URLSearchParams(location.search).get('game')==='falla';
 var MAX_ROUND=FALLA?2147483647:2600;
 var ROUND_PATH=FALLA?'/rest/v1/falla_rounds':'/rest/v1/rounds';
 var tok=null,uid=null,refreshTok=null,userEmail='';
@@ -491,6 +491,8 @@ function configureGame(){
   ['sp1','sp2','sp3'].forEach(function(id){var el=document.getElementById(id);if(el)Array.from(el.options).forEach(function(o){if(o.value)o.textContent=FEMOJI[o.value]+' '+FNAME[o.value];});});
   ['bs','bg','bw'].forEach(function(id,i){document.querySelector('#'+id+' .clbl').textContent='SINCE '+FEMOJI[['S','G','W'][i]];});
   document.querySelector('.plbl').textContent='HISTORICAL ESTIMATE';
+  document.querySelectorAll('.mfb').forEach(function(b){b.setAttribute('aria-label',b.title);});
+  document.querySelectorAll('div').forEach(function(el){if(el.children.length===0&&el.textContent.includes('These estimates use assumed historical rates'))el.textContent=el.textContent.replace('assumed historical rates','a neutral smoothing prior and observed Falla counts');});
   ['rng-run-btn','rng-run-btn2'].forEach(function(id){var b=document.getElementById(id);if(b){b.style.display='none';}});
 }
 
@@ -653,10 +655,10 @@ function openEdit(id){
   if(!r){toast('Round not found. Refresh the history and try again.');return;}
   editingId=r.id;editingCode=r.code;
   document.getElementById('medit-rnum').value=r.round_number;
-  document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.textContent===r.code);});
+  document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.classList.contains(r.code));});
   document.getElementById('modal').style.display='flex';
 }
-function selCode(c){editingCode=c;document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.textContent===c);});}
+function selCode(c){editingCode=c;document.querySelectorAll('.mfb').forEach(function(b){b.classList.toggle('sel',b.classList.contains(c));});}
 function closeModal(){document.getElementById('modal').style.display='none';}
 async function saveEdit(){
   if(!requireReady())return;
